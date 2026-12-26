@@ -46,9 +46,9 @@ const { errors, busy, submit: remove } = useSubmit(async () => {
           <div v-for="user in group.users" :key="user.id">{{ user.email }}</div>
         </dd>
       </dl>
-      <button v-if="confirmDelete" type="button" class="btn btn-danger" :disabled="busy" @click="remove">Delete</button>
-      <RouterLink v-else :to="`/groups/${group.id}/edit`">Edit</RouterLink>
-      | <RouterLink to="/groups">Back to List</RouterLink>
+      <button v-if="confirmDelete" type="button" class="btn btn-danger me-1" :disabled="busy" @click="remove">Delete</button>
+      <RouterLink class="btn btn-primary me-1" v-else :to="`/groups/${group.id}/edit`">Edit</RouterLink>
+      <RouterLink class="btn btn-outline-secondary" to="/groups">Back to List</RouterLink>
     </template>
   </template>
 </template>

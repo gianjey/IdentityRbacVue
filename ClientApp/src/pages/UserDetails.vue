@@ -39,12 +39,12 @@ const { errors, busy, submit: remove } = useSubmit(async () => {
           <span v-for="group in user.groups" :key="group.id" class="badge text-bg-primary me-1">{{ group.name }}</span>
         </dd>
       </dl>
-      <button v-if="confirmDelete" type="button" class="btn btn-danger" :disabled="busy" @click="remove">Delete</button>
+      <button v-if="confirmDelete" type="button" class="btn btn-danger me-1" :disabled="busy" @click="remove">Delete</button>
       <template v-else>
-        <RouterLink :to="`/users/${user.id}/edit`">Edit</RouterLink> |
-        <RouterLink :to="{ path: '/account/forgot-password', query: { email: user.email } }">Reset password</RouterLink>
+        <RouterLink class="btn btn-primary me-1" :to="`/users/${user.id}/edit`">Edit</RouterLink>
+        <RouterLink class="btn btn-outline-secondary me-1" :to="{ path: '/account/forgot-password', query: { email: user.email } }">Reset password</RouterLink>
       </template>
-      | <RouterLink to="/users">Back to List</RouterLink>
+      <RouterLink class="btn btn-outline-secondary" to="/users">Back to List</RouterLink>
     </template>
   </template>
 </template>

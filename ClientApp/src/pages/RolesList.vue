@@ -30,8 +30,8 @@ const { data, errors, toggleSort, find, go } = useList<Role>(api.roles.list);
         <td>{{ role.id }}</td>
         <td>{{ role.name }}</td>
         <td class="elenco-azioni">
-          <RouterLink :to="`/roles/${role.id}/edit`">Edit</RouterLink> | <RouterLink :to="`/roles/${role.id}`">Details</RouterLink> |
-          <RouterLink :to="`/roles/${role.id}/delete`">Delete</RouterLink>
+          <RouterLink class="btn btn-sm btn-outline-primary ms-1" :to="`/roles/${role.id}/edit`">Edit</RouterLink> <RouterLink class="btn btn-sm btn-outline-secondary ms-1" :to="`/roles/${role.id}`">Details</RouterLink>
+          <RouterLink class="btn btn-sm btn-outline-danger ms-1" :to="`/roles/${role.id}/delete`">Delete</RouterLink>
         </td>
       </tr>
     </tbody>

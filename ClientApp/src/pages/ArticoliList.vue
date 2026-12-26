@@ -33,9 +33,9 @@ const { data, errors, toggleSort, find, go } = useList<Articolo>(api.articoli.li
         <td>{{ articolo.titolo }}</td>
         <td>{{ articolo.testo }}</td>
         <td class="elenco-azioni">
-          <template v-if="auth.hasAny('Articolo_Edit')"><RouterLink :to="`/articoli/${articolo.id}/edit`">Edit</RouterLink> | </template>
-          <RouterLink :to="`/articoli/${articolo.id}`">Details</RouterLink>
-          <template v-if="auth.hasAny('Articolo_Delete')"> | <RouterLink :to="`/articoli/${articolo.id}/delete`">Delete</RouterLink></template>
+          <template v-if="auth.hasAny('Articolo_Edit')"><RouterLink class="btn btn-sm btn-outline-primary ms-1" :to="`/articoli/${articolo.id}/edit`">Edit</RouterLink> </template>
+          <RouterLink class="btn btn-sm btn-outline-secondary ms-1" :to="`/articoli/${articolo.id}`">Details</RouterLink>
+          <template v-if="auth.hasAny('Articolo_Delete')"><RouterLink class="btn btn-sm btn-outline-danger ms-1" :to="`/articoli/${articolo.id}/delete`">Delete</RouterLink></template>
         </td>
       </tr>
     </tbody>

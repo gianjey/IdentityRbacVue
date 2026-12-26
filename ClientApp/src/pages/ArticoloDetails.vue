@@ -34,10 +34,10 @@ const { errors, busy, submit: remove } = useSubmit(async () => {
         <dd class="col-sm-9">{{ articolo.testo }}</dd>
       </dl>
       <template v-if="confirmDelete">
-        <button type="button" class="btn btn-danger" :disabled="busy" @click="remove">Delete</button> |
+        <button type="button" class="btn btn-danger me-1" :disabled="busy" @click="remove">Delete</button>
       </template>
-      <template v-else-if="auth.hasAny('Articolo_Edit')"><RouterLink :to="`/articoli/${articolo.id}/edit`">Edit</RouterLink> | </template>
-      <RouterLink to="/articoli">Back to List</RouterLink>
+      <template v-else-if="auth.hasAny('Articolo_Edit')"><RouterLink class="btn btn-primary me-1" :to="`/articoli/${articolo.id}/edit`">Edit</RouterLink> </template>
+      <RouterLink class="btn btn-outline-secondary" to="/articoli">Back to List</RouterLink>
     </template>
   </template>
 </template>

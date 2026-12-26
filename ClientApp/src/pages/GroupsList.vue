@@ -32,8 +32,8 @@ const { data, errors, toggleSort, find, go } = useList<Group>(api.groups.list);
         <td>{{ group.name }}</td>
         <td>{{ group.description }}</td>
         <td class="elenco-azioni">
-          <RouterLink :to="`/groups/${group.id}/edit`">Edit</RouterLink> | <RouterLink :to="`/groups/${group.id}`">Details</RouterLink> |
-          <RouterLink :to="`/groups/${group.id}/delete`">Delete</RouterLink>
+          <RouterLink class="btn btn-sm btn-outline-primary ms-1" :to="`/groups/${group.id}/edit`">Edit</RouterLink> <RouterLink class="btn btn-sm btn-outline-secondary ms-1" :to="`/groups/${group.id}`">Details</RouterLink>
+          <RouterLink class="btn btn-sm btn-outline-danger ms-1" :to="`/groups/${group.id}/delete`">Delete</RouterLink>
         </td>
       </tr>
     </tbody>

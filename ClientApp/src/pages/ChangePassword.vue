@@ -31,7 +31,7 @@ const { errors, busy, submit } = useSubmit(async () => {
         <FormField id="ConfirmPassword" v-model="model.confirmPassword" label="Confirm new password" type="password" autocomplete="new-password" required />
         <button type="submit" class="btn btn-primary" :disabled="busy">Change password</button>
       </form>
-      <p class="mt-3"><RouterLink to="/manage">Back to your account</RouterLink></p>
+      <p class="mt-3"><RouterLink class="btn btn-outline-secondary" to="/manage">Back to your account</RouterLink></p>
     </div>
   </div>
 </template>

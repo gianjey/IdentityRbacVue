@@ -34,8 +34,8 @@ const { data, errors, toggleSort, find, go } = useList<User>(api.users.list);
         <td>{{ user.name }}</td>
         <td>{{ user.surName }}</td>
         <td class="elenco-azioni">
-          <RouterLink :to="`/users/${user.id}/edit`">Edit</RouterLink> | <RouterLink :to="`/users/${user.id}`">Details</RouterLink> |
-          <RouterLink :to="`/users/${user.id}/delete`">Delete</RouterLink>
+          <RouterLink class="btn btn-sm btn-outline-primary ms-1" :to="`/users/${user.id}/edit`">Edit</RouterLink> <RouterLink class="btn btn-sm btn-outline-secondary ms-1" :to="`/users/${user.id}`">Details</RouterLink>
+          <RouterLink class="btn btn-sm btn-outline-danger ms-1" :to="`/users/${user.id}/delete`">Delete</RouterLink>
         </td>
       </tr>
     </tbody>

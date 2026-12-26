@@ -40,6 +40,6 @@ const { errors, busy, submit } = useSubmit(async () => {
         </form>
       </div>
     </div>
-    <p class="mt-3"><RouterLink to="/articoli">Back to List</RouterLink></p>
+    <p class="mt-3"><RouterLink class="btn btn-outline-secondary" to="/articoli">Back to List</RouterLink></p>
   </template>
 </template>
