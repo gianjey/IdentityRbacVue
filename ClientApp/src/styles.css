@@ -1,0 +1,9 @@
+/* Stili comuni a tutte le pagine; il resto viene da Bootstrap */
+main {
+  padding-top: 1.5rem;
+}
+
+.elenco-azioni {
+  text-align: right;
+  white-space: nowrap;
+}
