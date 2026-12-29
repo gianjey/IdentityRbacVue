@@ -1,160 +1,181 @@
 # IdentityRbacVue
 
-Base per applicazioni con accesso basato sui ruoli (RBAC), divisa in due parti:
+**English** | [Italiano](README.it.md)
 
-- **`Api`**: API JSON in ASP.NET Core su .NET 10, senza MVC (minimal API), con ASP.NET Core Identity ed Entity Framework Core su SQL Server;
-- **`ClientApp`**: interfaccia in Vue 3.5 (Vite 8, Vue Router 5) con Bootstrap 5.3.9.
+A base for applications with role-based access control (RBAC), split in two parts:
 
-È la versione con client Vue di [IdentityRbacCore](https://github.com/gianjey/IdentityRbacCore) (ASP.NET Core MVC), che a sua volta deriva da [Identity2Rbac](https://github.com/gianjey/Identity2Rbac) (ASP.NET MVC 5). Lo stesso progetto esiste con client [Angular](https://github.com/gianjey/IdentityRbacAngular) e [React](https://github.com/gianjey/IdentityRbacReact): le API sono identiche, cambia solo `ClientApp`.
+- **`Api`**: JSON API in ASP.NET Core on .NET 10, without MVC (minimal API), with ASP.NET Core Identity and Entity Framework Core on SQL Server;
+- **`ClientApp`**: interface in Vue 3.5 (Vite 8, Vue Router 5) with Bootstrap 5.3.9.
 
-Un utente appartiene a uno o più **ruoli** (qui chiamati *gruppi*); ogni ruolo raccoglie dei **privilegi**; ogni chiamata alle API dichiara quale privilegio serve per eseguirla.
+It is the Vue-client version of [IdentityRbacCore](https://github.com/gianjey/IdentityRbacCore) (ASP.NET Core MVC), which in turn derives from [Identity2Rbac](https://github.com/gianjey/Identity2Rbac) (ASP.NET MVC 5). The same project exists with a client in [Angular](https://github.com/gianjey/IdentityRbacAngular) and [React](https://github.com/gianjey/IdentityRbacReact): the API is identical, only `ClientApp` changes.
 
-![Pagina iniziale](docs/img/home.png)
+The application has the pages to sign in and register, the user profile, the administration pages for privileges, groups and users, and an example table (`Articolo`, "article") whose operations are protected by privileges. The repository also contains a script that tests the API of the running site and the unit tests of the client.
 
-Il cuore del progetto è la pagina in cui si scelgono i privilegi concessi da un gruppo:
+A user belongs to one or more **roles** (called *groups* here); each role collects **privileges**; each API call declares which privilege is needed to run it.
 
-![Modifica di un gruppo: si scelgono i privilegi che il gruppo concede](docs/img/gruppo-modifica.png)
+![Home page](docs/img/home.png)
 
-## Come sono chiamate le cose
+The heart of the project is the page where the privileges granted by a group are chosen:
 
-Identity conosce solo utenti e "role". Il progetto usa i role di Identity come privilegi e aggiunge sopra il livello dei gruppi:
+![Editing a group: choosing the privileges the group grants](docs/img/gruppo-modifica.png)
 
-| Concetto | Nel codice e nel database | Esempio |
+## The versions of this project
+
+The same application exists in five repositories.
+
+| Repository | Server | Interface |
 | --- | --- | --- |
-| Privilegio | Role di Identity, tabella `AspNetRoles` | `Articolo_Edit` |
-| Ruolo | Gruppo, tabella `ApplicationGroups` | `Redattori` |
-| Privilegi di un ruolo | `ApplicationGroupRoles` | `Redattori` → `Articolo_Read`, `Articolo_Create`, `Articolo_Edit` |
-| Ruoli di un utente | `ApplicationUserGroups` | Mario → `Redattori` |
-| Privilegi effettivi di un utente | `AspNetUserRoles`, calcolata dal programma | Mario → i tre privilegi sopra |
+| [Identity2Rbac](https://github.com/gianjey/Identity2Rbac) | ASP.NET MVC 5, .NET Framework 4.8 | Razor views, Bootstrap 3 |
+| [IdentityRbacCore](https://github.com/gianjey/IdentityRbacCore) | ASP.NET Core MVC, .NET 10 | Razor views, Bootstrap 5 |
+| [IdentityRbacAngular](https://github.com/gianjey/IdentityRbacAngular) | ASP.NET Core minimal API, .NET 10 | Angular client, Bootstrap 5 |
+| [IdentityRbacReact](https://github.com/gianjey/IdentityRbacReact) | ASP.NET Core minimal API, .NET 10 | React client, Bootstrap 5 |
+| **IdentityRbacVue** (this one) | ASP.NET Core minimal API, .NET 10 | Vue client, Bootstrap 5 |
 
-Le due tabelle di collegamento hanno la chiave esterna con cancellazione a cascata sia verso il gruppo sia verso il privilegio o l'utente: cancellando uno di questi il database toglie da solo i collegamenti.
+## How things are named
 
-## Come funziona
+Identity only knows users and "roles". The project uses Identity roles as privileges and adds the level of groups on top:
+
+| Concept | In the code and in the database | Example |
+| --- | --- | --- |
+| Privilege | Identity role, table `AspNetRoles` | `Articolo_Edit` |
+| Role | Group, table `ApplicationGroups` | `Redattori` (editors) |
+| Privileges of a role | `ApplicationGroupRoles` | `Redattori` → `Articolo_Read`, `Articolo_Create`, `Articolo_Edit` |
+| Roles of a user | `ApplicationUserGroups` | Mario → `Redattori` |
+| Effective privileges of a user | `AspNetUserRoles`, computed by the program | Mario → the three privileges above |
+
+The two link tables have a foreign key with cascade delete both towards the group and towards the privilege or the user: when one of these is deleted the database removes the links by itself.
+
+## How it works
 
 ```mermaid
 flowchart LR
-    B[Browser<br>client Vue] -- "chiamate /api<br>cookie di accesso + token anti-CSRF" --> A[API ASP.NET Core<br>minimal API]
-    A -- "JSON, oppure 401 / 403" --> B
+    B[Browser<br>Vue client] -- "/api calls<br>sign-in cookie + anti-CSRF token" --> A[ASP.NET Core API<br>minimal API]
+    A -- "JSON, or 401 / 403" --> B
     A --> I[ASP.NET Core Identity<br>ApplicationGroupManager]
     I --> D[(SQL Server)]
 ```
 
-### Sul server
+### On the server
 
-1. L'amministratore crea i privilegi, li raggruppa in gruppi e assegna i gruppi agli utenti.
-2. A ogni modifica `ApplicationGroupManager` ricalcola i privilegi dell'utente come unione dei privilegi di tutti i suoi gruppi. I privilegi non si assegnano mai direttamente a un utente.
-3. Ogni endpoint dichiara il privilegio richiesto con `RequireRoles`:
+1. The administrator creates the privileges, collects them in groups and assigns the groups to the users.
+2. At every change `ApplicationGroupManager` recomputes the privileges of the user as the union of the privileges of all the user's groups. Privileges are never assigned directly to a user.
+3. Each endpoint declares the required privilege with `RequireRoles`:
 
 ```csharp
 var group = app.MapGroup("/api/articoli").RequireAuthorization();
 
-group.MapGet("/", ...).RequireRoles("Admin", "Articolo_Read");   // basta uno dei due privilegi
+group.MapGet("/", ...).RequireRoles("Admin", "Articolo_Read");   // one of the two privileges is enough
 group.MapPut("/{id:int}", ...).RequireRoles("Articolo_Edit");
 ```
 
-4. Chi non ha fatto l'accesso riceve **401**; chi l'ha fatto ma non ha il privilegio riceve **403**.
-5. A ogni richiesta l'utente collegato e i suoi privilegi vengono riletti dal database. Un privilegio tolto smette di valere subito, anche per chi è già collegato; un utente cancellato o che ha cambiato password viene scollegato dalle altre sessioni. L'intervallo si regola con `Identity:RefreshSeconds` (0 = a ogni richiesta, costa qualche query in più per chiamata).
+4. A caller who is not signed in gets **401**; a signed-in user without the privilege gets **403**.
+5. At every request the signed-in user and their privileges are read again from the database. A removed privilege stops working at once, also for users who are already signed in; a user who was deleted or changed password is signed out of the other sessions. The interval is set with `Identity:RefreshSeconds` (0 = at every request, which costs a few more queries per call).
 
-### Tra client e server
+### Between client and server
 
-- **Accesso**: dopo il login il server consegna un cookie `HttpOnly`, che JavaScript non può leggere. Nel browser non viene salvato nessun token.
-- **Chi sono**: all'avvio, e a ogni cambio di pagina protetta, il client chiama `GET /api/account/me` e riceve l'utente collegato con i suoi gruppi e privilegi.
-- **Anti-CSRF**: la stessa chiamata consegna il cookie `XSRF-TOKEN`. `core/api.ts` ne rimanda il valore nell'intestazione `X-XSRF-TOKEN` di ogni chiamata che modifica qualcosa; senza, l'API risponde 400.
-- **Errori**: le operazioni rifiutate rispondono 400 con `{ "errors": ["..."] }`, che il client mostra sopra il form.
+- **Sign-in**: after login the server hands over an `HttpOnly` cookie, which JavaScript cannot read. No token is stored in the browser.
+- **Who am I**: at start, and at every change to a protected page, the client calls `GET /api/account/me` and receives the signed-in user with their groups and privileges.
+- **Anti-CSRF**: the same call hands over the `XSRF-TOKEN` cookie. `core/api.ts` sends its value back in the `X-XSRF-TOKEN` header of every call that changes something; without it, the API answers 400.
+- **Errors**: refused operations answer 400 with `{ "errors": ["..."] }`, which the client shows above the form.
 
-### Nel client
+### In the client
 
-L'elenco dei privilegi serve solo a decidere cosa mostrare: i dati restano protetti dal server.
+The list of privileges only serves to decide what to show: the data stays protected by the server.
 
-- Il **menu** mostra solo le voci permesse (`auth.hasAny('Admin', 'Articolo_Read')`).
-- Le **rotte** dichiarano cosa serve in `meta` (`auth: true` oppure `roles: ['Admin']`) e un controllo unico in `router.beforeEach` lo applica: chi non ha fatto l'accesso va alla pagina di login e poi torna dove voleva andare, chi non ha il privilegio vede la pagina 403.
-- `core/api.ts` avvisa l'applicazione, che porta al login o alla pagina 403 anche quando è una chiamata alle API a rispondere 401 o 403, per esempio perché il privilegio è stato appena tolto.
+- The **menu** shows only the allowed entries (`auth.hasAny('Admin', 'Articolo_Read')`).
+- The **routes** declare what they need in `meta` (`auth: true` or `roles: ['Admin']`) and a single check in `router.beforeEach` applies it: a visitor who is not signed in goes to the login page and then returns where they wanted to go, a user without the privilege sees the 403 page.
+- `core/api.ts` notifies the application, which takes the user to login or to the 403 page also when it is an API call that answers 401 or 403, for example because the privilege has just been removed.
 
-Qui un utente del gruppo `Redattori`: vede gli articoli, può crearli e modificarli ma non cancellarli, e non ha le voci di amministrazione.
+Here a user of the `Redattori` group: the user sees the articles, can create and edit them but not delete them, and does not have the administration entries.
 
-![Elenco degli articoli visto da un redattore](docs/img/articoli-redattore.png)
+![List of articles as an editor sees it](docs/img/articoli-redattore.png)
 
-![Modifica di un articolo](docs/img/articolo-modifica.png)
+![Editing an article](docs/img/articolo-modifica.png)
 
-Se prova ad aprire una pagina di amministrazione:
+If the user tries to open an administration page:
 
-![Pagina 403 per chi non ha il privilegio](docs/img/accesso-negato.png)
+![403 page for a user without the privilege](docs/img/accesso-negato.png)
 
-Ogni utente vede nel proprio profilo i gruppi a cui appartiene e i privilegi che ne derivano:
+Each user sees in their profile the groups they belong to and the privileges that follow from them:
 
-![Profilo dell'utente con gruppi e privilegi](docs/img/profilo.png)
+![User profile with groups and privileges](docs/img/profilo.png)
 
-### Proteggere una nuova funzione
+### Protecting a new feature
 
-1. Scegliere i nomi dei privilegi, ad esempio `Fattura_Read` e `Fattura_Edit`, e metterli in `RequireRoles(...)` sugli endpoint.
-2. Nel client, usare gli stessi nomi in `meta: { roles: [...] }` sulle rotte (`router.ts`) e in `auth.hasAny(...)` per menu e pulsanti.
-3. Creare i privilegi dalla pagina `RolesAdmin` e aggiungerli a uno o più gruppi dalla pagina `GroupsAdmin`.
+1. Choose the names of the privileges, for example `Fattura_Read` and `Fattura_Edit`, and put them in `RequireRoles(...)` on the endpoints.
+2. In the client, use the same names in `meta: { roles: [...] }` on the routes (`router.ts`) and in `auth.hasAny(...)` for menu and buttons.
+3. Create the privileges from the `RolesAdmin` page and add them to one or more groups from the `GroupsAdmin` page.
 
-## Le pagine di amministrazione
+## The administration pages
 
-Sono riservate a chi ha il privilegio `Admin`.
+They are reserved to users with the `Admin` privilege.
 
-| Privilegi | Gruppi |
+| Privileges | Groups |
 | --- | --- |
-| ![Elenco dei privilegi](docs/img/privilegi.png) | ![Elenco dei gruppi](docs/img/gruppi.png) |
+| ![List of privileges](docs/img/privilegi.png) | ![List of groups](docs/img/gruppi.png) |
 
-| Utenti | Dettaglio di un gruppo |
+| Users | Details of a group |
 | --- | --- |
-| ![Elenco degli utenti](docs/img/utenti.png) | ![Dettaglio di un gruppo con privilegi e utenti](docs/img/gruppo-dettaglio.png) |
+| ![List of users](docs/img/utenti.png) | ![Details of a group with privileges and users](docs/img/gruppo-dettaglio.png) |
 
-L'utente si modifica scegliendo i gruppi a cui appartiene:
+A user is edited by choosing the groups the user belongs to:
 
-![Modifica di un utente](docs/img/utente-modifica.png)
+![Editing a user](docs/img/utente-modifica.png)
 
-Tutti gli elenchi hanno ricerca, ordinamento per colonna e paginazione, eseguiti dal server (`PageSize`).
+All lists have search, sorting by column and paging, done by the server (`PageSize`).
 
-Le pagine si adattano agli schermi stretti: sul telefono il menu si chiude in un pulsante.
+The pages adapt to narrow screens: on a phone the menu collapses into a button.
 
-<img src="docs/img/telefono.png" alt="Elenco dei gruppi su uno schermo stretto" width="320">
+<img src="docs/img/telefono.png" alt="List of groups on a narrow screen" width="320">
 
-## Le API
+## The API
 
-| Indirizzo | Metodi | Chi può |
+| Address | Methods | Who can call it |
 | --- | --- | --- |
-| `/api/account/me` | GET | tutti |
-| `/api/account/login`, `register`, `confirm-email`, `forgot-password`, `reset-password` | POST | tutti |
-| `/api/account/logout`, `change-password` | POST | chi ha fatto l'accesso |
+| `/api/account/me` | GET | everyone |
+| `/api/account/login`, `register`, `confirm-email`, `forgot-password`, `reset-password` | POST | everyone |
+| `/api/account/logout`, `change-password` | POST | signed-in users |
 | `/api/roles`, `/api/roles/{id}`, `/api/roles/all` | GET, POST, PUT, DELETE | `Admin` |
 | `/api/groups`, `/api/groups/{id}`, `/api/groups/all` | GET, POST, PUT, DELETE | `Admin` |
 | `/api/users`, `/api/users/{id}` | GET, POST, PUT, DELETE | `Admin` |
-| `/api/articoli`, `/api/articoli/{id}` | GET | `Admin` o `Articolo_Read` |
+| `/api/articoli`, `/api/articoli/{id}` | GET | `Admin` or `Articolo_Read` |
 | `/api/articoli` | POST | `Articolo_Create` |
 | `/api/articoli/{id}` | PUT | `Articolo_Edit` |
 | `/api/articoli/{id}` | DELETE | `Articolo_Delete` |
 
-Gli elenchi accettano `sort` (ad esempio `name`, `name_desc`), `search` e `page`, e rispondono con `items`, `total`, `page`, `pageSize`, `pageCount`.
+The lists accept `sort` (for example `name`, `name_desc`), `search` and `page`, and answer with `items`, `total`, `page`, `pageSize`, `pageCount`.
 
-Ogni altro indirizzo che non inizia con `/api` restituisce il client Vue, che decide quale pagina mostrare.
+Every other address that does not start with `/api` returns the Vue client, which decides which page to show.
 
-## Struttura del progetto
+## Project structure
 
-| Percorso | Contenuto |
+| Path | Content |
 | --- | --- |
-| `Api/Program.cs` | Configurazione: Identity, cookie, regole delle password, blocco, anti-CSRF, file del client |
-| `Api/Endpoints/` | Le API, un file per argomento, e `RequireRoles` |
-| `Api/Models/` | Utente, privilegio, gruppo, articolo (`IdentityModels.cs`) e oggetti JSON (`Dtos.cs`) |
-| `Api/Data/` | `ApplicationDbContext`, migrazioni e dati iniziali (`DbInitializer`) |
-| `Api/Services/ApplicationGroupManager.cs` | Tutta la logica di gruppi e privilegi |
-| `Api/Services/EmailService.cs` | Invio delle email di conferma e cambio password |
-| `ClientApp/src/core/` | Chiamate alle API (`api.ts`), utente collegato (`auth.ts`), caricamento di elenchi e schede (`composables.ts`) |
-| `ClientApp/src/pages/` | Le pagine: account, amministrazione, articoli |
-| `ClientApp/src/shared/` | Messaggi di errore, casella di ricerca, intestazioni ordinabili, numeri di pagina, campi dei form |
-| `ClientApp/src/router.ts` | Rotte, privilegio richiesto da ciascuna e controllo prima di ogni cambio di pagina |
-| `ClientApp/src/App.vue` | Menu e cornice delle pagine |
-| `Test/prova_rbac.py` | Prove funzionali delle API |
+| `IdentityRbacVue.slnx` | Solution with the project `Api/IdentityRbacVue.csproj` |
+| `Api/Program.cs` | Configuration: Identity, cookie, password rules, lockout, anti-CSRF, client files |
+| `Api/Endpoints/` | The API, one file per subject, and `RequireRoles` |
+| `Api/Models/` | User, privilege, group, article (`IdentityModels.cs`) and JSON objects (`Dtos.cs`) |
+| `Api/Data/` | `ApplicationDbContext`, migrations and initial data (`DbInitializer`) |
+| `Api/Services/ApplicationGroupManager.cs` | All the logic of groups and privileges |
+| `Api/Services/EmailService.cs` | Sending of confirmation and password reset emails |
+| `ClientApp/src/core/` | API calls (`api.ts`), signed-in user (`auth.ts`), loading of lists and records (`composables.ts`) |
+| `ClientApp/src/pages/` | The pages: account, administration, articles |
+| `ClientApp/src/shared/` | Error messages, search box, sortable headers, page numbers, form fields |
+| `ClientApp/src/router.ts` | Routes, the privilege each one requires and the check before every page change |
+| `ClientApp/src/App.vue` | Menu and frame of the pages |
+| `dotnet-tools.json`, `nuget.config` | The `dotnet-ef` tool for migrations; nuget.org as the only package source |
+| `docs/img/` | The screenshots of this page |
+| `Test/prova_rbac.py` | Functional tests of the API |
 
-## Installazione
+The API project targets `net10.0` and references version 10.0.16 of `Microsoft.AspNetCore.Identity.EntityFrameworkCore` and `Microsoft.EntityFrameworkCore.SqlServer`. `ClientApp/package.json` asks for Vue `^3.5.48`, Vue Router `^5.7.7`, Vite `^8.4.6`, TypeScript `~6.0.2` and, for the unit tests, Vitest `^5.1.2`. Comments in the code and the messages of the test script are in Italian.
 
-Servono l'SDK .NET 10, Node.js 22.22 o successivi, e SQL Server (anche LocalDB o Express).
+## Installation
 
-### Sviluppo
+The .NET 10 SDK, Node.js 22.22 or later, and SQL Server (LocalDB or Express are fine) are needed.
 
-In due terminali:
+### Development
+
+In two terminals:
 
 ```
 dotnet run --project Api
@@ -166,23 +187,23 @@ npm install
 npm start
 ```
 
-Il client è su `http://localhost:5173` e gira le chiamate `/api` all'API su `http://localhost:5055` (`ClientApp/vite.config.ts`), quindi per il browser è un unico sito.
+The client is on `http://localhost:5173` and forwards the `/api` calls to the API on `http://localhost:5055` (`ClientApp/vite.config.ts`), so for the browser it is a single site.
 
-Al primo avvio l'API crea il database indicato in `ConnectionStrings:DefaultConnection` (predefinito: `(localdb)\MSSQLLocalDB`, database `IdentityRbacVue`) e inserisce:
+At first start the API creates the database given in `ConnectionStrings:DefaultConnection` (default: `(localdb)\MSSQLLocalDB`, database `IdentityRbacVue`) and inserts:
 
-- i privilegi `Admin`, `Articolo_Create`, `Articolo_Read`, `Articolo_Edit`, `Articolo_Delete`;
-- il gruppo `SuperAdmins` con il privilegio `Admin` e il gruppo `Users` con i quattro privilegi degli articoli;
-- l'utente amministratore, nel gruppo `SuperAdmins`, se `Seed:AdminEmail` e `Seed:AdminPassword` sono configurati.
+- the privileges `Admin`, `Articolo_Create`, `Articolo_Read`, `Articolo_Edit`, `Articolo_Delete`;
+- the `SuperAdmins` group with the `Admin` privilege and the `Users` group with the four article privileges;
+- the administrator user, in the `SuperAdmins` group, if `Seed:AdminEmail` and `Seed:AdminPassword` are configured.
 
-In sviluppo le credenziali dell'amministratore sono in `Api/appsettings.Development.json`. In produzione non c'è nessuna password predefinita: vanno passate con le variabili d'ambiente `Seed__AdminEmail` e `Seed__AdminPassword` al primo avvio.
+In development the administrator credentials are in `Api/appsettings.Development.json`. In production there is no default password: they must be passed with the environment variables `Seed__AdminEmail` and `Seed__AdminPassword` at first start.
 
-| Accesso | Registrazione |
+| Sign in | Registration |
 | --- | --- |
-| ![Pagina di accesso](docs/img/login.png) | ![Pagina di registrazione](docs/img/registrazione.png) |
+| ![Login page](docs/img/login.png) | ![Registration page](docs/img/registrazione.png) |
 
-### Pubblicazione
+### Publishing
 
-Il client compilato finisce in `Api/wwwroot` e viene servito dall'API: in produzione c'è un solo sito.
+The built client ends up in `Api/wwwroot` and is served by the API: in production there is a single site.
 
 ```
 cd ClientApp
@@ -192,88 +213,88 @@ cd ..
 dotnet publish Api -c Release -o pubblicato
 ```
 
-Il client va compilato prima di `dotnet publish`. `Api/wwwroot` non è nel repository.
+The client must be built before `dotnet publish`. `Api/wwwroot` is not in the repository.
 
-### Configurazione
+### Configuration
 
-| Chiave | Significato | Predefinito |
+| Key | Meaning | Default |
 | --- | --- | --- |
-| `ConnectionStrings:DefaultConnection` | Database SQL Server | LocalDB |
-| `PageSize` | Righe per pagina negli elenchi | 5 |
-| `PublicUrl` | Indirizzo del sito scritto nei link delle email | vuoto |
-| `Identity:RefreshSeconds` | Ogni quanti secondi rileggere utente e privilegi | 0 |
-| `Seed:AdminEmail`, `Seed:AdminPassword` | Amministratore creato su un database vuoto | vuoti |
-| `Smtp:Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `From` | Server di posta | vuoti |
+| `ConnectionStrings:DefaultConnection` | SQL Server database | LocalDB |
+| `PageSize` | Rows per page in the lists | 5 |
+| `PublicUrl` | Address of the site written in the email links | empty |
+| `Identity:RefreshSeconds` | How often, in seconds, user and privileges are read again | 0 |
+| `Seed:AdminEmail`, `Seed:AdminPassword` | Administrator created on an empty database | empty |
+| `Smtp:Host`, `Port`, `EnableSsl`, `UserName`, `Password`, `From` | Mail server | empty |
 
-In produzione `PublicUrl` va impostato (ad esempio `https://rbac.example.com`). Se è vuoto i link vengono costruiti con l'indirizzo della richiesta, che chi chiama può falsificare.
+In production `PublicUrl` must be set (for example `https://rbac.example.com`). If it is empty the links are built with the address of the request, which the caller can forge.
 
-### Posta
+### Mail
 
-La conferma dell'email e il cambio password inviano un link per posta. Finché `Smtp:Host` e `Smtp:From` sono vuoti non parte nessuna email. Solo nell'ambiente `Development`, e solo per le richieste fatte dal computer locale, il link viene restituito al client che lo mostra nella pagina: serve per provare l'applicazione. La password SMTP va messa nei user-secrets o nella variabile d'ambiente `Smtp__Password`, non in `appsettings.json`.
+Email confirmation and password reset send a link by mail. As long as `Smtp:Host` and `Smtp:From` are empty no email is sent. Only in the `Development` environment, and only for requests made from the local computer, the link is returned to the client, which shows it in the page: this is for trying the application. The SMTP password belongs in user-secrets or in the environment variable `Smtp__Password`, not in `appsettings.json`.
 
-### Modificare il database
+### Changing the database
 
-Le tabelle sono create dalle migrazioni di Entity Framework Core. Dopo una modifica ai modelli:
+The tables are created by Entity Framework Core migrations. After a change to the models:
 
 ```
 dotnet tool restore
-dotnet ef migrations add NomeDellaModifica --project Api -o Data/Migrations
+dotnet ef migrations add NameOfTheChange --project Api -o Data/Migrations
 ```
 
-La migrazione viene applicata al successivo avvio dell'API.
+The migration is applied at the next start of the API.
 
-## Regole da conoscere
+## Rules to know
 
-- Password: almeno 8 caratteri con maiuscola, minuscola, cifra e simbolo.
-- Dopo 5 password sbagliate l'utente resta bloccato 5 minuti (risposta 423). L'amministratore iniziale ha il blocco disattivato.
-- Il privilegio `Admin` non si può rinominare né cancellare, e un amministratore non può cancellare il proprio utente.
-- Nessuna operazione su gruppi e utenti può lasciare l'applicazione senza un utente con il privilegio `Admin`: viene annullata e segnalata.
-- L'amministratore con il solo privilegio `Admin` legge gli articoli ma non li crea né li modifica: per farlo deve stare anche nel gruppo `Users`.
-- Chi si registra da solo non ha gruppi, quindi nessun privilegio, finché un amministratore non glieli assegna.
-- La richiesta di cambio password risponde allo stesso modo anche se l'email non è registrata o non è confermata.
+- Password: at least 8 characters with uppercase, lowercase, digit and symbol.
+- After 5 wrong passwords the user stays locked out for 5 minutes (423 response). The initial administrator has lockout disabled.
+- The `Admin` privilege cannot be renamed or deleted, and an administrator cannot delete their own user.
+- No operation on groups and users can leave the application without a user with the `Admin` privilege: it is rolled back and reported.
+- An administrator with only the `Admin` privilege reads the articles but does not create or edit them: to do so the administrator must also be in the `Users` group.
+- Users who register by themselves have no groups, hence no privileges, until an administrator assigns them.
+- The password reset request answers in the same way also when the email is not registered or not confirmed.
 
-## Differenze rispetto a IdentityRbacCore
+## Differences from IdentityRbacCore
 
 | | IdentityRbacCore | IdentityRbacVue |
 | --- | --- | --- |
-| Interfaccia | Pagine Razor generate dal server (MVC) | Client Vue nel browser |
-| Server | Controller MVC con viste | Minimal API che rispondono solo JSON |
-| Senza accesso / senza privilegio | Rimando al login / pagina 403 | Risposte 401 / 403; al login e alla pagina 403 porta il client |
-| Anti-CSRF | Campo nascosto nei form | Cookie `XSRF-TOKEN` e intestazione `X-XSRF-TOKEN` |
-| Elenchi | Una pagina HTML per richiesta | Dati JSON, ricerca e ordinamento senza ricaricare la pagina |
-| Link nelle email | Indirizzo della richiesta | `PublicUrl`, se impostato |
+| Interface | Razor pages generated by the server (MVC) | Vue client in the browser |
+| Server | MVC controllers with views | Minimal API that answers only JSON |
+| Not signed in / without privilege | Redirect to login / 403 page | 401 / 403 responses; the client takes the user to login and to the 403 page |
+| Anti-CSRF | Hidden field in the forms | `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header |
+| Lists | One HTML page per request | JSON data, search and sorting without reloading the page |
+| Links in the emails | Address of the request | `PublicUrl`, if set |
 
-Tabelle del database, regole e logica dei gruppi sono le stesse.
+Database tables, rules and group logic are the same.
 
-## Prove
+## Tests
 
-**API.** `Test/prova_rbac.py` esegue 157 controlli contro il sito in esecuzione, chiamando le API come fa il client, e verifica il risultato direttamente nel database con `sqlcmd`: 401 e 403 per ogni combinazione di privilegi, ricalcolo dei privilegi quando cambiano gruppi e utenti, effetto immediato sulle sessioni aperte, cancellazioni senza righe orfane, protezione dell'ultimo amministratore, registrazione, cambio password, blocco dell'utente, token anti-CSRF, cookie `HttpOnly`. Crea e cancella da solo i propri dati, tutti con nome che inizia per `zz`.
+**API.** `Test/prova_rbac.py` runs 157 checks against the running site, calling the API as the client does, and verifies the result directly in the database with `sqlcmd`: 401 and 403 for every combination of privileges, recomputation of privileges when groups and users change, immediate effect on open sessions, deletions without orphan rows, protection of the last administrator, registration, password change, user lockout, anti-CSRF token, `HttpOnly` cookie. It creates and deletes its own data, all with names starting with `zz`.
 
 ```
 cd ClientApp && npm run build && cd ..
-set RBAC_ADMIN_USER=<email dell'amministratore>
-set RBAC_ADMIN_PW=<password dell'amministratore>
+set RBAC_ADMIN_USER=<administrator email>
+set RBAC_ADMIN_PW=<administrator password>
 dotnet run --project Api --urls http://localhost:5992
 python Test\prova_rbac.py http://localhost:5992 "(localdb)\MSSQLLocalDB" IdentityRbacVue
 ```
 
-Servono Python 3 e `sqlcmd`. Lo script modifica il database indicato: va usato solo su un database di sviluppo.
+Python 3 and `sqlcmd` are needed. The script changes the given database: it must be used only on a development database.
 
-**Client.** `npm test` in `ClientApp` esegue 10 test unitari sulle chiamate alle API: token anti-CSRF, errori, 401 e 403, indirizzo di ritorno dopo l'accesso.
+**Client.** `npm test` in `ClientApp` runs 10 unit tests on the API calls: anti-CSRF token, errors, 401 and 403, return address after sign-in.
 
-Esito del 26 dicembre 2026, con .NET 10.0.16, Vue 3.5, Vite 8.4, Node.js 24.17 e SQL Server 2019 LocalDB su un database creato da zero:
+Result of 26 December 2026, with .NET 10.0.16, Vue 3.5, Vite 8.4, Node.js 24.17 and SQL Server 2019 LocalDB on a database created from scratch:
 
-- 157 controlli delle API superati su 157;
-- 10 test unitari del client superati su 10;
-- interfaccia provata a mano in Chrome: accesso con ritorno alla pagina richiesta, errore mostrato nel form, creazione, ordinamento, modifica e cancellazione di un gruppo, uscita;
-- il server di sviluppo di Vite (`npm start`) raggiunge l'API attraverso il proxy: accesso e lettura funzionano;
-- la versione pubblicata, in modalità `Production`, non restituisce i link di conferma e di cambio password.
+- 157 API checks passed out of 157;
+- 10 client unit tests passed out of 10;
+- interface tried by hand in Chrome: sign-in with return to the requested page, error shown in the form, creation, sorting, editing and deletion of a group, sign-out;
+- the Vite development server (`npm start`) reaches the API through the proxy: sign-in and reading work;
+- the published version, in `Production` mode, does not return the confirmation and password reset links.
 
-Non provati: SQL Server in edizione completa o Express, l'invio reale delle email, la pubblicazione su IIS o dietro un proxy, browser diversi da Chrome.
+Not tested: SQL Server in full or Express edition, actual sending of emails, publishing on IIS or behind a proxy, browsers other than Chrome.
 
-## Riferimenti
+## References
 
-L'idea dei gruppi sopra i role di Identity viene da questi articoli di John Atten:
+The idea of groups on top of Identity roles comes from these articles by John Atten:
 
 - [ASP.NET Identity 2.0: Implementing Group-Based Permissions Management](http://johnatten.com/2014/08/10/asp-net-identity-2-0-implementing-group-based-permissions-management/)
 - [ASP.NET Identity 2.0: Extending Identity Models and Using Integer Keys Instead of Strings](http://johnatten.com/2014/07/13/asp-net-identity-2-0-extending-identity-models-and-using-integer-keys-instead-of-strings/)
