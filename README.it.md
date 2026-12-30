@@ -282,6 +282,10 @@ Servono Python 3 e `sqlcmd`. Lo script modifica il database indicato: va usato s
 
 **Client.** `npm test` in `ClientApp` esegue 10 test unitari sulle chiamate alle API: token anti-CSRF, errori, 401 e 403, indirizzo di ritorno dopo l'accesso.
 
+![Output dei test unitari del client: 10 superati su 10](docs/img/test-client.png)
+
+L'immagine è l'esecuzione del 30 dicembre 2026 su una copia del repository, con Node.js 26.1 e i pacchetti di `package-lock.json`: `npm test -- --reporter=verbose`, 10 test superati su 10 (la riga con la cartella locale è tagliata). I nomi dei test sono in italiano.
+
 Esito del 26 dicembre 2026, con .NET 10.0.16, Vue 3.5, Vite 8.4, Node.js 24.17 e SQL Server 2019 LocalDB su un database creato da zero:
 
 - 157 controlli delle API superati su 157;

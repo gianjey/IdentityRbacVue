@@ -282,6 +282,10 @@ Python 3 and `sqlcmd` are needed. The script changes the given database: it must
 
 **Client.** `npm test` in `ClientApp` runs 10 unit tests on the API calls: anti-CSRF token, errors, 401 and 403, return address after sign-in.
 
+![Output of the client unit tests: 10 passed out of 10](docs/img/test-client.png)
+
+The picture is the run of 30 December 2026 on a copy of the repository, with Node.js 26.1 and the packages of `package-lock.json`: `npm test -- --reporter=verbose`, 10 tests passed out of 10 (the line with the local folder is cut). The names of the tests are in Italian.
+
 Result of 26 December 2026, with .NET 10.0.16, Vue 3.5, Vite 8.4, Node.js 24.17 and SQL Server 2019 LocalDB on a database created from scratch:
 
 - 157 API checks passed out of 157;
